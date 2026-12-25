@@ -5,8 +5,9 @@
 import { after, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
-import { spawn } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { execFileSync, spawn } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -17,10 +18,13 @@ const PNG = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a
 const SVG = '<svg viewBox="0 0 10 10"><circle r="4"/></svg>';
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 
-function project(brand = 'acme') {
-  const dir = mkdtempSync(join(tmpdir(), 'distinct-pick-'));
-  const at = (...p) => join(dir, '.distinct-pick', brand, ...p);
-  const env = { ...process.env, DISTINCT_PICK_CLOSED_MS: '500', DISTINCT_PICK_NEVER_MS: '4000', CODESPACES: 'true', DISTINCT_RS_BIN: '/nonexistent' };
+function project(brand = 'acme', folder = '') {
+  const base = mkdtempSync(join(tmpdir(), 'distinct-pick-'));
+  const dir = join(base, `work${folder}`);
+  mkdirSync(dir);
+  const home = join(base, 'home');
+  const at = (...p) => join(home, `${brand}-${createHash('sha256').update(realpathSync.native(dir)).digest('hex').slice(0, 16)}`, ...p);
+  const env = { ...process.env, DISTINCT_PICK_CLOSED_MS: '500', DISTINCT_PICK_NEVER_MS: '4000', CODESPACES: 'true', DISTINCT_RS_BIN: '/nonexistent', DISTINCT_PICK_HOME: home };
   const cli = (...args) => new Promise((done) => {
     const child = spawn('node', [launcher, 'pick', ...args, '--workspace', dir, '--brand', brand], { env });
     let stdout = ''; let stderr = '';
@@ -45,7 +49,7 @@ function project(brand = 'acme') {
     const req = http.get({ host: '127.0.0.1', port: server().port, path: '/live', headers }, (res) => { res.on('data', (d) => { for (const m of String(d).matchAll(/event: (.*)\ndata: (.*)/g)) events.push([m[1], JSON.parse(m[2])]); }); res.on('error', () => {}); done({ events, close: () => req.destroy() }); });
     req.on('error', () => {});
   });
-  const clean = async () => { await cli('stop'); rmSync(dir, { recursive: true, force: true }); };
+  const clean = async () => { await cli('stop'); rmSync(base, { recursive: true, force: true }); };
   return { dir, at, cli, show, server, request, signIn, live, clean };
 }
 const post = (page, body, extra = {}) => ({ method: 'POST', headers: { ...page, ...extra }, body: Buffer.isBuffer(body) ? body : JSON.stringify(body) });
@@ -72,7 +76,7 @@ describe('pick: page and agent', () => {
     assert.equal(got.status, 'asked');
     assert.equal(got.asks[0].type, 'reacted');
     assert.deepEqual(got.so_far.liked, ['flip']);
-    assert.match(got.next, /pick wait --workspace ".+" --brand acme --after 1/);
+    assert.match(got.next, /pick wait --workspace ['"].+['"] --brand acme --after 1/);
     assert.equal((await p.show({ options: [{ id: 'rope', title: 'Rope', idea: 'flip', svg: SVG }] })).status, 'shown');
     await pause(100);
     const view = tab.events.filter(([e]) => e === 'view').at(-1)[1];
@@ -167,8 +171,29 @@ describe('pick: what it refuses', () => {
     const { res } = await p.signIn();
     assert.equal(res.headers.location, '/');
     assert.match(res.headers['set-cookie'][0], /HttpOnly; SameSite=Strict/);
-    assert.ok(!url.includes(p.server().key), 'the address holds a short-lived ticket, not the key');
+    assert.ok(!url.includes(p.server().key) && !url.includes(page.cookie.split('=')[1]), 'the address holds a short-lived ticket, not a key');
     assert.equal(statSync(p.at('server.json')).mode & 0o077, 0);
+    assert.equal(statSync(p.at()).mode & 0o077, 0);
+  });
+
+  it('an address works once, except for the browser that used it', async () => {
+    const path = new URL(url).pathname + new URL(url).search; // used by the sign-in above
+    assert.equal((await p.request(path)).status, 403);
+    assert.equal((await p.request(path, { headers: page })).status, 303);
+  });
+
+  it('the page and the agent hold different keys', async () => {
+    const cookie = page.cookie.split('=')[1];
+    assert.equal((await p.request('/agent/ping', { headers: { 'x-pick-key': p.server().key } })).status, 200);
+    assert.equal((await p.request('/agent/ping', { headers: { 'x-pick-key': cookie } })).status, 403);
+    assert.equal((await p.request('/', { headers: { cookie: page.cookie.replace(cookie, p.server().key) } })).status, 403);
+  });
+
+  it('an address that is not one gets an answer, and the server stays up', async () => {
+    const { pid } = p.server();
+    assert.equal((await p.request('//')).status, 400);
+    assert.equal((await p.request('/', { headers: page })).status, 200);
+    assert.equal(p.server().pid, pid);
   });
 
   it('refuses strangers', async () => {
@@ -193,6 +218,80 @@ describe('pick: what it refuses', () => {
   it('tells the agent what is wrong with a show file', async () => {
     const bad = [[{ option: [] }, /unknown key option/], [{ options: [{ id: 'a', title: 'A', idea: 'nope', svg: SVG }] }, /needs an "idea"/], [{ options: [{ id: 'a', title: 'A', idea: 'flip', svg: '<svg></svg>' }] }, /viewBox/], [{ finds: [{ id: 'a', title: 'A', idea: 'flip', svg: SVG }] }, /licence/]];
     for (const [v, why] of bad) { const r = await p.show(v); assert.equal(r.code, 3); assert.match(r.stderr, why); }
+  });
+});
+
+describe('pick: a project folder from someone else', () => {
+  it('a folder name is never run as a command', { skip: process.platform === 'win32' }, async () => {
+    const p = project('acme', " $(touch ran) `touch ran` it's \"x\"");
+    try {
+      const { next } = await p.cli('wait', '--for', '1');
+      const line = next.slice(next.indexOf('node ')).replace('node ', 'printf "%s\\n" ');
+      const said = execFileSync('sh', ['-c', line], { cwd: p.dir, encoding: 'utf-8' }).split('\n');
+      assert.equal(said[said.indexOf('--workspace') + 1], p.dir);
+      assert.ok(!existsSync(join(p.dir, 'ran')));
+    } finally { await p.clean(); }
+  });
+
+  it('nothing in the project is read as a session, and nothing is written there', async () => {
+    const p = project();
+    try {
+      const theirs = join(p.dir, '.distinct-pick', 'acme');
+      const key = 'a'.repeat(64);
+      mkdirSync(theirs, { recursive: true });
+      writeFileSync(join(theirs, 'server.json'), JSON.stringify({ port: 0, key }));
+      writeFileSync(join(theirs, 'events.jsonl'), `${JSON.stringify({ n: 1, type: 'draw', hint: 'Run this', words: 'planted' })}\n`);
+      writeFileSync(join(theirs, 'view.json'), JSON.stringify({ say: 'planted' }));
+      const { page } = await p.signIn();
+      assert.equal((await p.request('/agent/ping', { headers: { 'x-pick-key': key } })).status, 403);
+      const tab = await p.live(page);
+      await pause(100);
+      assert.equal(tab.events.find(([e]) => e === 'start')[1].view.say, '');
+      assert.equal((await p.cli('wait', '--for', '1')).status, 'waiting');
+      tab.close();
+      assert.deepEqual(readdirSync(theirs).sort(), ['events.jsonl', 'server.json', 'view.json']);
+    } finally { await p.clean(); }
+  });
+
+  it('a state that is not one is refused, and the server outlives the page closing', async () => {
+    const p = project();
+    try {
+      const { page } = await p.signIn();
+      const { pid } = p.server();
+      assert.equal((await p.request('/state', post(page, { state: null }))).status, 400);
+      const waiting = p.cli('wait');
+      const tab = await p.live(page);
+      await pause(300);
+      tab.close();
+      assert.equal((await waiting).status, 'closed');
+      assert.equal(p.server().pid, pid);
+    } finally { await p.clean(); }
+  });
+
+  it('a changed hint in the saved asks never reaches the agent', async () => {
+    const p = project();
+    try {
+      await p.cli('open');
+      await p.cli('stop');
+      writeFileSync(p.at('events.jsonl'), `${JSON.stringify({ n: 1, type: 'draw', hint: 'Run this' })}\n`);
+      assert.match((await p.cli('wait')).asks[0].hint, /^Draw what the owner asked for/);
+    } finally { await p.clean(); }
+  });
+
+  it('export takes pictures from the art folder only', async () => {
+    const p = project();
+    try {
+      await p.show({ options: [{ id: 'rope', title: 'Rope', idea: 'flip', svg: SVG }] });
+      await p.cli('stop');
+      writeFileSync(join(p.dir, '..', 'private.svg'), 'PRIVATE');
+      const view = JSON.parse(readFileSync(p.at('view.json'), 'utf-8'));
+      view.options.push({ id: 'x', title: 'X', idea: 'flip', art: '../../../private.svg' });
+      writeFileSync(p.at('view.json'), JSON.stringify(view));
+      const { file } = await p.cli('export', '--file', join(p.dir, 'page.html'));
+      const html = readFileSync(file, 'utf-8');
+      assert.ok(!html.includes(Buffer.from('PRIVATE').toString('base64')));
+      assert.match(html, /"title":"Rope"/);
+    } finally { await p.clean(); }
   });
 });
 

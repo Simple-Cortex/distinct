@@ -9,13 +9,14 @@
 //   import read back the message that page produced
 //
 // Host-side only: no brand policy, no native binary, no network beyond
-// 127.0.0.1. Everything lives in <workspace>/.distinct-pick/<brand>/ and
-// nothing is written to `.distinct/`. Standard Node modules only.
+// 127.0.0.1. Everything lives in ~/.distinct-pick/, one folder per project and
+// brand, and nothing is written to `.distinct/`. Standard Node modules only.
 
 import http from 'node:http';
 import { spawn } from 'node:child_process';
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
-import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -56,15 +57,18 @@ function imageKind(b) {
 
 // ---- Session folder --------------------------------------------------------
 
+// Kept in the home folder, never in the project: a project can come from someone
+// else, and `git pull` can change any file in it. What is saved here holds the
+// keys and speaks for the owner, so only this computer's user may write it.
+const HOME = resolve(process.env.DISTINCT_PICK_HOME || join(homedir(), '.distinct-pick'));
+
 function session(workspace, brand) {
-  const root = join(workspace, '.distinct-pick');
-  const dir = join(root, brand);
+  const dir = join(HOME, `${brand}-${hash(realpathSync.native(workspace))}`);
   const file = (n) => join(dir, n);
   const read = (n, d) => { try { return JSON.parse(readFileSync(file(n), 'utf-8')); } catch { return d; } };
   const write = (n, v) => { const t = file(`${n}.${process.pid}.tmp`); writeFileSync(t, JSON.stringify(v, null, 1), { mode: 0o600 }); renameSync(t, file(n)); };
   const make = () => {
-    for (const d of ['pictures', 'art']) mkdirSync(file(d), { recursive: true, mode: 0o700 });
-    if (!existsSync(join(root, '.gitignore'))) writeFileSync(join(root, '.gitignore'), '*\n');
+    try { for (const d of ['pictures', 'art']) mkdirSync(file(d), { recursive: true, mode: 0o700 }); } catch (e) { throw new Error(`could not write to ${HOME} (${e.code}); set DISTINCT_PICK_HOME to a private folder outside the project`); }
   };
   const view = () => ({ brand: brand.replace(/[-_.]+/g, ' ').replace(/^./, (c) => c.toUpperCase()), agent: 'Claude', line: '', say: '', read: '', options: [], finds: [], pending: [], finished: 0, ...read('view.json', {}) });
   return { workspace, brand, dir, file, read, write, make, view };
@@ -93,7 +97,10 @@ async function ensureServer(s) {
 // ---- Commands --------------------------------------------------------------
 
 // Spelled out in full, because an agent's shell may start in another folder.
-const command = (s, verb) => `node "${resolve(PAGE_DIR, '..', 'bin', 'distinct.mjs')}" pick ${verb} --workspace "${s.workspace}" --brand ${s.brand}`;
+// Single quotes, so nothing in a folder's name is run; plain Windows paths keep
+// the double quotes that cmd.exe needs.
+const quote = (v) => (process.platform === 'win32' && !/[$`]/.test(v) ? `"${v}"` : `'${v.replace(/'/g, "'\\''")}'`);
+const command = (s, verb) => `node ${quote(resolve(PAGE_DIR, '..', 'bin', 'distinct.mjs'))} pick ${verb} --workspace ${quote(s.workspace)} --brand ${s.brand}`;
 
 const out = (v) => { console.log(JSON.stringify(v, null, 1)); return 0; };
 const fail = (error, code = 3) => { console.error(`distinct pick: ${error}`); return code; };
@@ -158,8 +165,8 @@ function exportPage(s, to) {
   const page = (n) => readFileSync(join(PAGE_DIR, n), 'utf-8');
   const data = (path, type) => `data:${type};base64,${readFileSync(path).toString('base64')}`;
   const view = { ...s.view(), say: '', pending: [], finished: 0 };
-  view.options = view.options.filter((o) => o.art);
-  view.finds = view.finds.filter((f) => f.art);
+  view.options = view.options.filter((o) => FILE_NAME.test(o.art)); // only pictures from the art folder, never another path
+  view.finds = view.finds.filter((f) => FILE_NAME.test(f.art));
   const files = Object.fromEntries([...view.options, ...view.finds].map((o) => [o.art, data(s.file(`art/${o.art}`), IMAGE[o.art.split('.')[1]])]));
   const inline = JSON.stringify({ id: `distinct-pick-${s.brand}`, view, files }).replace(/</g, '\\u003c');
   const css = page('page.css').replace(/url\(\/([a-z]+\.woff2)\)/g, (_, f) => `url(${data(join(PAGE_DIR, f), 'font/woff2')})`);
@@ -224,6 +231,10 @@ const HELP = `distinct pick — choose a visual direction by looking
 How an agent runs it: references/picker.md`;
 
 export async function pick(args) {
+  try { return await run(args); } catch (e) { return fail(e.message, 2); }
+}
+
+async function run(args) {
   const verb = args[0];
   if (!verb || args.includes('--help') || args.includes('-h')) { console.log(HELP); return 0; }
   const opt = (name) => { const i = args.indexOf(`--${name}`); return i > 0 ? args[i + 1] : undefined; };
@@ -250,7 +261,7 @@ export async function pick(args) {
     const launch = args.includes('--no-browser') || pages ? null : browserCommand(url);
     if (launch) spawn(launch[0], launch[1], { detached: true, stdio: 'ignore' }).on('error', () => {}).unref();
     return out({
-      status: pages ? 'already_open' : launch ? 'opened' : 'not_opened', url, url_note: 'Works for 10 minutes, on this computer only.',
+      status: pages ? 'already_open' : launch ? 'opened' : 'not_opened', url, url_note: 'Works once, within 10 minutes, on this computer only.',
       next: launch || pages ? command(s, 'wait') : 'No browser was opened. Give the owner the address if they are at this computer; otherwise use the fallback in references/picker.md.',
     });
   }
@@ -327,9 +338,11 @@ async function serve(workspace, brand) {
     }
   }
   const before = s.read('server.json', {});
-  const key = /^[a-f0-9]{64}$/.test(before.key) ? before.key : randomBytes(32).toString('hex');
+  const kept = (k) => (/^[a-f0-9]{64}$/.test(k) ? k : randomBytes(32).toString('hex'));
+  const key = kept(before.key); // the agent's
+  const pageKey = kept(before.page_key); // the browser's: it can't act as the agent
   let port = 0;
-  const state = () => s.read('state.json', {});
+  const state = () => { const v = s.read('state.json', {}); return isObject(v) ? v : {}; };
   const view = s.view();
   let events = [];
   try { events = readFileSync(s.file('events.jsonl'), 'utf-8').split('\n').filter(Boolean).map((l) => JSON.parse(l)); } catch { /* none yet */ }
@@ -367,7 +380,7 @@ async function serve(workspace, brand) {
   const leaveSoon = () => { clearTimeout(awayTimer); awayTimer = setTimeout(() => { if (!waiter && agent.is === 'listening') presence('away'); }, 3000); };
   const flush = () => {
     if (!waiter) return;
-    const asks = open().map(({ id, ...a }) => a);
+    const asks = open().map(({ id, ...a }) => ({ ...a, hint: HINTS[a.type] }));
     if (asks.length) {
       delivered = asks.at(-1).n;
       answer({ what: 'asks', asks });
@@ -394,7 +407,7 @@ async function serve(workspace, brand) {
     if (verb === 'ping') return json(res, 200, {});
     if (verb === 'ticket') { const { agent: name } = await readJson(req); if (name && name !== view.agent) { view.agent = name; saveView(); } const t = randomBytes(24).toString('hex'); tickets.set(t, Date.now() + TICKET_MS); closed = false; openedAt = Date.now(); return json(res, 200, { ticket: t, pages: pages.size }); }
     if (verb === 'stop') {
-      s.write('server.json', { port, key, stopped: true });
+      s.write('server.json', { port, key, page_key: pageKey, stopped: true });
       tell('agent', { is: 'stopped', since: Date.now() });
       answer({ what: 'nothing' });
       json(res, 200, {});
@@ -430,14 +443,17 @@ async function serve(workspace, brand) {
   }
 
   async function pageSide(req, res, url) {
-    if (url.pathname === '/open') {
+    const cookie = new RegExp(`(?:^|; )distinct_pick_${port}=([a-f0-9]{64})`).exec(req.headers.cookie || '');
+    const signedIn = same(cookie?.[1], pageKey);
+    if (req.method === 'GET' && url.pathname === '/open') {
       const t = url.searchParams.get('t');
-      if (!(tickets.get(t) > Date.now())) return locked(res);
-      res.writeHead(303, { ...headers, location: '/', 'set-cookie': `distinct_pick_${port}=${key}; HttpOnly; SameSite=Strict; Path=/` });
+      const good = tickets.get(t) > Date.now();
+      tickets.delete(t); // works once; the browser that used it has its cookie
+      if (!good && !signedIn) return locked(res);
+      res.writeHead(303, { ...headers, location: '/', 'set-cookie': `distinct_pick_${port}=${pageKey}; HttpOnly; SameSite=Strict; Path=/` });
       return res.end();
     }
-    const cookie = new RegExp(`(?:^|; )distinct_pick_${port}=([a-f0-9]{64})`).exec(req.headers.cookie || '');
-    if (!same(cookie?.[1], key)) return locked(res);
+    if (!signedIn) return locked(res);
     if (req.method === 'GET') {
       if (url.pathname === '/') return sendFile(res, join(PAGE_DIR, 'page.html'), 'text/html; charset=utf-8');
       if (PAGE_FILES[url.pathname]) return sendFile(res, join(PAGE_DIR, url.pathname), PAGE_FILES[url.pathname]);
@@ -462,6 +478,7 @@ async function serve(workspace, brand) {
     if (req.method !== 'POST' || ![`http://127.0.0.1:${port}`, `http://localhost:${port}`].includes(req.headers.origin)) return json(res, 403, { error: 'wrong origin' });
     if (url.pathname === '/state') {
       const v = await readJson(req);
+      if (!isObject(v.state)) return json(res, 400, { error: 'expected a state' });
       s.write('state.json', v.state);
       tell('state', v);
       return json(res, 200, {});
@@ -477,11 +494,11 @@ async function serve(workspace, brand) {
     }
     if (url.pathname === '/ask') {
       const v = await readJson(req);
-      if (!(v.type in HINTS)) return json(res, 400, { error: 'unknown ask' });
+      if (!Object.hasOwn(HINTS, v.type)) return json(res, 400, { error: 'unknown ask' });
       if (isObject(v.state)) s.write('state.json', v.state); // the ask and what it is about arrive together
       const again = v.id && events.find((e) => e.id === v.id);
       if (again) return json(res, 200, { n: again.n });
-      const ask = { n: (events.at(-1)?.n || 0) + 1, at: new Date().toISOString(), type: v.type, hint: HINTS[v.type], id: text(v.id, 40) || undefined };
+      const ask = { n: (events.at(-1)?.n || 0) + 1, at: new Date().toISOString(), type: v.type, id: text(v.id, 40) || undefined };
       if (v.words) ask.words = text(v.words, 300);
       if (isObject(v.near)) ask.near = { id: text(v.near.id, 60), title: text(v.near.title, 120) };
       if (Array.isArray(v.like)) ask.like = v.like.slice(0, 20).map((x) => text(x, 60));
@@ -502,15 +519,16 @@ async function serve(workspace, brand) {
   const server = http.createServer((req, res) => {
     lastUse = Date.now();
     if (![`127.0.0.1:${port}`, `localhost:${port}`].includes(req.headers.host)) return json(res, 403, { error: 'wrong host' });
-    const url = new URL(req.url, 'http://127.0.0.1');
+    let url;
+    try { url = new URL(req.url, 'http://127.0.0.1'); } catch { return json(res, 400, { error: 'bad address' }); } // `//` is not a URL, and must not stop the server
     return (url.pathname.startsWith('/agent/') ? agentSide : pageSide)(req, res, url).catch((e) => json(res, e.code === 413 ? 413 : 400, { error: e.message }));
   });
   const quit = () => { rmSync(lock, { force: true }); process.exit(0); };
   process.on('SIGTERM', quit);
   server.on('error', () => server.listen(0, '127.0.0.1')); // the old port is taken: any free one will do
-  server.on('listening', () => { port = server.address().port; s.write('server.json', { port, key, pid: process.pid }); });
+  server.on('listening', () => { port = server.address().port; s.write('server.json', { port, key, page_key: pageKey, pid: process.pid }); });
   server.listen(before.port || 0, '127.0.0.1');
-  setInterval(() => { if (!existsSync(s.dir) || (!pages.size && !waiter && Date.now() - lastUse > IDLE_MS)) quit(); }, 60_000);
+  setInterval(() => { if (!existsSync(s.dir) || !existsSync(workspace) || (!pages.size && !waiter && Date.now() - lastUse > IDLE_MS)) quit(); }, 60_000);
 }
 
 if (process.argv[2] === '--serve' && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) serve(process.argv[3], process.argv[4]);

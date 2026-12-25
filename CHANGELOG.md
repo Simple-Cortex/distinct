@@ -5,7 +5,7 @@ All notable changes to Distinct are documented here. The format follows [Keep a 
 ## [Unreleased]
 
 ### Added
-- `distinct pick`: a local page where the owner chooses a visual direction by looking. `open` starts it, `wait` hands each ask to the agent, `show` changes the page live, and pictures come back as files with an import-ready inspiration board and draft brief. `export` and `import` cover phones and clients. Runs on Node alone, bound to 127.0.0.1 with a per-session key; nothing is written to `.distinct/`. Guide: `references/picker.md`.
+- `distinct pick`: a local page where the owner chooses a visual direction by looking. `open` starts it, `wait` hands each ask to the agent, `show` changes the page live, and pictures come back as files with an import-ready inspiration board and draft brief. `export` and `import` cover phones and clients. Runs on Node alone, bound to 127.0.0.1, with separate keys for the page and the agent, and kept in `~/.distinct-pick/` outside the project; nothing is written to `.distinct/`. Guide: `references/picker.md`.
 - `copy` route with `references/copy.md` and `skills/copy/SKILL.md`: finished words for a one-liner, homepage, about, product, email and interface text. Settles facts and gaps first, gives each surface one job, sets tone by the reader's state, and checks every claim.
 - `references/visual-rules.md`: five rules for a brand that works as a picture and as a name, and for service families that vary one picture by a fixed rule. Each says when it applies, how to check it and which source was opened. Tested on three made-up brands against the previous version: stronger pictures and clearer families, lettering about level.
 
