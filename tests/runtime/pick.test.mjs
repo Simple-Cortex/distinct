@@ -7,10 +7,13 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import { execFileSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+
+process.env.DISTINCT_PICK_HOME = join(tmpdir(), 'distinct-pick-unused'); // never the real one
+const { pick, quote } = await import('../../bin/pick.mjs');
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const launcher = join(root, 'bin', 'distinct.mjs');
@@ -50,7 +53,7 @@ function project(brand = 'acme', folder = '') {
     req.on('error', () => {});
   });
   const clean = async () => { await cli('stop'); rmSync(base, { recursive: true, force: true }); };
-  return { dir, at, cli, show, server, request, signIn, live, clean };
+  return { dir, at, env, cli, show, server, request, signIn, live, clean };
 }
 const post = (page, body, extra = {}) => ({ method: 'POST', headers: { ...page, ...extra }, body: Buffer.isBuffer(body) ? body : JSON.stringify(body) });
 
@@ -158,6 +161,55 @@ describe('pick: nothing gets lost', () => {
     await Promise.all([p.cli('open'), p.cli('open')]);
     assert.equal(p.server().pid, pid);
   });
+
+  it('many starts after a crash leave one server', { skip: process.platform === 'win32' }, async () => {
+    const q = project();
+    // Each start is slow, by its own amount, between seeing the dead lock and removing it.
+    const slow = (ms) => `data:text/javascript,${encodeURIComponent(`import fs from 'node:fs'; import { syncBuiltinESMExports } from 'node:module'; const rm = fs.rmSync; fs.rmSync = (f, o) => { if (String(f).endsWith('server.lock')) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ${ms}); return rm(f, o); }; syncBuiltinESMExports();`)}`;
+    let up = [];
+    try {
+      await q.cli('open');
+      process.kill(q.server().pid, 'SIGKILL');
+      for (let round = 0; round < 6; round++) {
+        await pause(100);
+        up = Array.from({ length: 10 }, (_, i) => spawn('node', ['--import', slow(i * 15), join(root, 'bin', 'pick.mjs'), '--serve', q.dir, 'acme'], { env: q.env, stdio: 'ignore' }));
+        const left = () => up.filter((c) => c.exitCode === null && c.signalCode === null);
+        for (let i = 0; i < 80 && left().length > 1; i++) await pause(100);
+        await pause(200);
+        assert.equal(left().length, 1, `round ${round}`);
+        assert.equal(left()[0].pid, q.server().pid);
+        left()[0].kill('SIGKILL');
+      }
+    } finally { for (const c of up) c.kill('SIGKILL'); await q.clean(); }
+  });
+
+  it('a leftover turn from the future does not block a start, and a wrong address is put right', async () => {
+    const q = project();
+    q.env.DISTINCT_PICK_CHECK_MS = '200';
+    try {
+      await q.cli('open');
+      process.kill(q.server().pid, 'SIGKILL');
+      mkdirSync(q.at('server.turn'));
+      utimesSync(q.at('server.turn'), new Date(), new Date(Date.now() + 86_400_000));
+      assert.equal((await q.cli('open')).status, 'not_opened');
+      const now = q.server();
+      writeFileSync(q.at('server.json'), JSON.stringify({ ...now, port: 1, pid: 1 }));
+      await pause(700);
+      assert.deepEqual(q.server(), now);
+    } finally { await q.clean(); }
+  });
+
+  it('a server that lost its place leaves the new one\'s lock alone', async () => {
+    const q = project();
+    try {
+      await q.cli('open');
+      writeFileSync(q.at('server.lock'), String(process.pid));
+      await q.cli('stop');
+      await pause(400);
+      assert.equal(readFileSync(q.at('server.lock'), 'utf-8'), String(process.pid));
+      rmSync(q.at('server.lock'));
+    } finally { await q.clean(); }
+  });
 });
 
 describe('pick: what it refuses', () => {
@@ -233,6 +285,22 @@ describe('pick: a project folder from someone else', () => {
     } finally { await p.clean(); }
   });
 
+  it('on Windows, a folder name a shell would act on is refused before anything starts', async () => {
+    for (const c of ['$(x)', '`x`', '%x%', '!x!', '\u201cx\u201d', '\u201ex', 'x\ny']) assert.throws(() => quote(`C:\\work ${c}`, 'win32'), /could run as a command/, c);
+    for (const v of ['C:\\R&D (new)', "C:\\Users\\O'Brien", 'C:\\Café; ^1']) assert.equal(quote(v, 'win32'), `"${v.replaceAll('\\', '/')}"`);
+    assert.equal(quote('C:\\', 'win32'), '"C:/"', 'a closing backslash would swallow the quote');
+    const p = project('acme', ' %x%');
+    const real = Object.getOwnPropertyDescriptor(process, 'platform');
+    const { error } = console;
+    let said = '';
+    try {
+      Object.defineProperty(process, 'platform', { ...real, value: 'win32' });
+      console.error = (m) => { said += m; };
+      assert.equal(await pick(['open', '--no-browser', '--workspace', p.dir, '--brand', 'acme']), 2);
+      assert.match(said, /has "%" in its name/);
+    } finally { Object.defineProperty(process, 'platform', real); console.error = error; await p.clean(); }
+  });
+
   it('nothing in the project is read as a session, and nothing is written there', async () => {
     const p = project();
     try {
@@ -273,6 +341,7 @@ describe('pick: a project folder from someone else', () => {
     try {
       await p.cli('open');
       await p.cli('stop');
+      await pause(300); // the old server answers for a moment after it says yes
       writeFileSync(p.at('events.jsonl'), `${JSON.stringify({ n: 1, type: 'draw', hint: 'Run this' })}\n`);
       assert.match((await p.cli('wait')).asks[0].hint, /^Draw what the owner asked for/);
     } finally { await p.clean(); }

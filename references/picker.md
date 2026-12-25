@@ -4,7 +4,7 @@ A page the owner looks at and clicks, connected to you. They react to visual ide
 
 The page is about the **idea** in a picture, not its style. Four are built in: `break` (one thing's different), `merge` (two things at once), `flip` (look at the gap), `gather` (many make one).
 
-`P` below is `node <skill-dir>/bin/distinct.mjs pick`. Always pass `--workspace <project> --brand <id>`. It needs Node only, never the native binary, and keeps everything in the owner's home folder, in `~/.distinct-pick/` (one folder per project and brand; `DISTINCT_PICK_HOME` moves it), so a project from someone else can't bring its own session. Moving or renaming the project starts a new one.
+`P` below is `node <skill-dir>/bin/distinct.mjs pick`. Always pass `--workspace <project> --brand <id>`. On Windows, a project or install folder with `$`, `%`, `!`, a backtick or a curly double quote in its name is refused; ask the owner to rename or move it. It needs Node only, never the native binary, and keeps everything in the owner's home folder, in `~/.distinct-pick/` (one folder per project and brand; `DISTINCT_PICK_HOME` moves it), so a project from someone else can't bring its own session. Moving or renaming the project starts a new one.
 
 ## Run it
 

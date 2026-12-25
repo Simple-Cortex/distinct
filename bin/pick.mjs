@@ -97,9 +97,15 @@ async function ensureServer(s) {
 // ---- Commands --------------------------------------------------------------
 
 // Spelled out in full, because an agent's shell may start in another folder.
-// Single quotes, so nothing in a folder's name is run; plain Windows paths keep
-// the double quotes that cmd.exe needs.
-const quote = (v) => (process.platform === 'win32' && !/[$`]/.test(v) ? `"${v}"` : `'${v.replace(/'/g, "'\\''")}'`);
+// Single quotes, so nothing in a folder's name is run. Windows has no quoting
+// that cmd.exe, PowerShell and Git Bash all read the same way, so there a name
+// that any of them would act on inside double quotes is refused.
+export function quote(v, platform = process.platform) {
+  if (platform !== 'win32') return `'${v.replace(/'/g, "'\\''")}'`;
+  const odd = /[$`%!"\u201c-\u201e\p{Cc}]/u.exec(v);
+  if (odd) throw new Error(`the folder ${JSON.stringify(v)} has ${JSON.stringify(odd[0])} in its name, which a Windows shell could run as a command; rename or move it, then try again`);
+  return `"${v.replace(/\\/g, '/')}"`; // Git Bash reads a backslash as an escape; Node takes either slash
+}
 const command = (s, verb) => `node ${quote(resolve(PAGE_DIR, '..', 'bin', 'distinct.mjs'))} pick ${verb} --workspace ${quote(s.workspace)} --brand ${s.brand}`;
 
 const out = (v) => { console.log(JSON.stringify(v, null, 1)); return 0; };
@@ -254,6 +260,7 @@ async function run(args) {
     s.make();
     try { return out(verb === 'export' ? exportPage(s, resolve(opt('file'))) : importMessage(s, readFileSync(opt('file'), 'utf-8'))); } catch (e) { return fail(e.message); }
   }
+  command(s, 'wait'); // refuses an unsafe folder name before anything starts
   if (!(await ensureServer(s))) return fail('could not start the page', 2);
   if (verb === 'open') {
     const { ticket, pages } = await call(s, 'POST', 'ticket', { agent: text(opt('agent'), 30) });
@@ -329,13 +336,22 @@ async function serve(workspace, brand) {
   const s = session(workspace, brand);
   s.make();
   const lock = s.file('server.lock'); // two opens at once must not start two servers
-  for (;;) {
-    try { writeFileSync(lock, String(process.pid), { flag: 'wx', mode: 0o600 }); break; } catch {
-      let holder = '';
-      try { holder = readFileSync(lock, 'utf-8'); process.kill(Number(holder), 0); } catch (e) { if (e.code !== 'EPERM') { rmSync(lock, { force: true }); continue; } }
-      for (let i = 0; i < 20; i++) { if (await alive(s)) process.exit(0); await sleep(100); }
-      rmSync(lock, { force: true }); // the holder exists but never answers: a dead server's number, reused
+  const turn = s.file('server.turn'); // held for the moment it takes to clear a dead server's lock, so nobody clears a new one
+  const holder = () => { try { return readFileSync(lock, 'utf-8'); } catch { return null; } };
+  const mine = () => holder() === String(process.pid);
+  const running = (pid) => { try { process.kill(Number(pid), 0); return true; } catch (e) { return e.code === 'EPERM'; } };
+  for (let tries = 0; ; tries++) {
+    try { writeFileSync(lock, String(process.pid), { flag: 'wx', mode: 0o600 }); break; } catch { /* someone holds it */ }
+    if (tries > 400) process.exit(1);
+    const was = holder();
+    // A holder that exists but never answers is a dead server's number, reused.
+    if (was !== null && running(was)) for (let i = 0; i < 20; i++) { if (await alive(s)) process.exit(0); await sleep(100); }
+    try { mkdirSync(turn, { mode: 0o700 }); } catch {
+      try { if (Math.abs(Date.now() - statSync(turn).mtimeMs) > 2000) rmSync(turn, { recursive: true, force: true }); } catch { /* already gone */ }
+      await sleep(20);
+      continue;
     }
+    try { if (was !== null && holder() === was) rmSync(lock, { force: true }); } finally { rmSync(turn, { recursive: true, force: true }); }
   }
   const before = s.read('server.json', {});
   const kept = (k) => (/^[a-f0-9]{64}$/.test(k) ? k : randomBytes(32).toString('hex'));
@@ -523,12 +539,17 @@ async function serve(workspace, brand) {
     try { url = new URL(req.url, 'http://127.0.0.1'); } catch { return json(res, 400, { error: 'bad address' }); } // `//` is not a URL, and must not stop the server
     return (url.pathname.startsWith('/agent/') ? agentSide : pageSide)(req, res, url).catch((e) => json(res, e.code === 413 ? 413 : 400, { error: e.message }));
   });
-  const quit = () => { rmSync(lock, { force: true }); process.exit(0); };
+  const saveAddress = () => s.write('server.json', { port, key, page_key: pageKey, pid: process.pid });
+  const quit = () => { if (mine()) rmSync(lock, { force: true }); process.exit(0); };
   process.on('SIGTERM', quit);
   server.on('error', () => server.listen(0, '127.0.0.1')); // the old port is taken: any free one will do
-  server.on('listening', () => { port = server.address().port; s.write('server.json', { port, key, page_key: pageKey, pid: process.pid }); });
+  server.on('listening', () => { if (!mine()) quit(); port = server.address().port; saveAddress(); });
   server.listen(before.port || 0, '127.0.0.1');
-  setInterval(() => { if (!existsSync(s.dir) || !existsSync(workspace) || (!pages.size && !waiter && Date.now() - lastUse > IDLE_MS)) quit(); }, 60_000);
+  setInterval(() => {
+    if (!mine() || !existsSync(s.dir) || !existsSync(workspace) || (!pages.size && !waiter && Date.now() - lastUse > IDLE_MS)) quit();
+    const at = s.read('server.json', {});
+    if (at.pid !== process.pid && !at.stopped) saveAddress(); // a slow start that lost its place wrote over it
+  }, env('DISTINCT_PICK_CHECK_MS', 60_000));
 }
 
 if (process.argv[2] === '--serve' && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) serve(process.argv[3], process.argv[4]);
