@@ -11,11 +11,11 @@ The brand comes from evidence about the organization, not from taste or theatre.
 
 ## Start and route
 
-1. Resolve `<skill-dir>`, the folder containing this file. Resolve the project with `--workspace` (default: current directory) and the brand id with `--brand`.
+1. Resolve `<skill-dir>`, this file's folder. Resolve the project with `--workspace` (default: current directory) and the brand id with `--brand`.
 2. Choose a mode (`create`, `refresh`, `rebrand`, `extend`, `review`) and a depth (`essential`, `standard`, `complex`). Recommend the smallest scope that solves the problem. A rebrand is not the default.
-3. Run `status` first, then read only the reference section for the route.
+3. Run `status` first, then read only the route's reference section.
 
-Call native commands only as `node <skill-dir>/bin/distinct.mjs <command> --workspace <project> --brand <id> [options]`.
+Run native commands only as `node <skill-dir>/bin/distinct.mjs <command> --workspace <project> --brand <id> [options]`.
 Commands (syntax: `references/commands.md` + `commands-assets.md`): `init`, `status`, `capabilities`, `record import`, `evidence import|forget`, `ingest plan|import|diff|extract`, `query`, `packet`, `patch`, `gate`, `verify`, `export`, `check plan create`, `check result record`, `review create`, `review-packet`, `decision record|confirm`, `test plan|packet|import|summarize`, `logo inspect|proof|review-packet`, `color check`.
 Never write `.distinct/` files by hand or call helper scripts directly.
 
@@ -28,7 +28,7 @@ Never write `.distinct/` files by hand or call helper scripts directly.
 | `define` | evidence and alternatives | essence hypotheses, a recommendation, the 15-field platform, sacrifices; stays draft until an owner decision | `references/strategy.md` |
 | `voice` | relevant platform fields | stable voice, situational tone, message and proof hierarchy, before/after examples | `references/voice.md` |
 | `name` | naming need and positioning | naming brief, candidates, screening limits; no legal clearance claim | `references/naming.md` |
-| `direct` | platform constraints, category and inspiration | genuinely different visual territories | `references/inspiration.md`, then `references/visual.md`, `references/design-tools.md` |
+| `direct` | platform constraints, category, inspiration | genuinely different visual territories | `references/inspiration.md`, `references/picker.md`, `references/visual.md`, `references/design-tools.md` |
 | `identity` | selected direction, asset tooling | actual candidates or a specification-only output; logo intent; inspection and proof plan | `references/visual.md`, `references/marks-as-code.md` |
 | `review` | inspectable artifact and scope | frozen packet, scoped review evidence; no render means no visual verdict | `references/review.md`, `references/critique.md` |
 | `iterate` | specific feedback and current parent | execution/system/strategy class, protected invariants, minimal patch, retest or rollback | `references/iteration.md` |

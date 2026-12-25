@@ -12,7 +12,7 @@ Translating the approved platform (essence, attributes, voice) into concrete vis
 - Explicit scope ID.
 
 **Procedure**
-0. **Reference intake (mandatory):** follow `references/inspiration.md`; run `gate --scope direction` and stop on inspiration and landscape blockers (the landscape from `references/discovery.md` must pass the same gate).
+0. **Reference intake (mandatory):** follow `references/inspiration.md`; run `gate --scope direction` and stop on inspiration and landscape blockers (the landscape from `references/discovery.md` must pass the same gate). To let the owner choose the visual idea by looking, use `references/picker.md`; its draft brief feeds step 7.
 1. **Extract constraints:** Query the approved platform and voice records. Pull the central idea, 3-5 attributes with "but not" guardrails, tensions, and expression directives.
 2. **Host-guided noun list generation:** Draft 15-25 concrete nouns (advisory target) grouped by category (People, Nature, Places, Objects, Letters). Present to the owner for elimination.
 3. **Define metaphor and expressions:** Complete the sentence "The brand is like..." and list 3-6 drawable expressions (advisory target) of the central idea.

@@ -42,6 +42,7 @@
     "naming": "Naming brief and candidate screening; no legal clearance",
     "voice": "Voice and tone development via host writing",
     "visual_direction": "Visual territory direction via host design tools",
+    "visual_picker": "Local page where the owner picks a direction by looking (`pick`, Node launcher; references/picker.md)",
     "design": "Identity system design via host design tools",
     "audience_testing": "Actual audience testing via host recruitment",
     "expert_review": "Independent expert review via host engagement",

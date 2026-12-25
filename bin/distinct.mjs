@@ -223,10 +223,11 @@ function main() {
   const args = process.argv.slice(2);
 
   // --help and --version work without native
-  if (args.includes('--help') || args.includes('-h')) {
+  if (args[0] !== 'pick' && (args.includes('--help') || args.includes('-h'))) {
     console.log(`distinct — brand skill launcher
 
 Usage: distinct <command> [options]
+       distinct pick --help   (visual picker, no native binary needed)
 
 Commands are delegated to the native distinct-rs binary.
 Run 'distinct --help' for the full command list.
@@ -244,6 +245,15 @@ Requires Node >= ${MIN_NODE_MAJOR}.`);
   if (args.includes('--version') || args.includes('-V')) {
     console.log(`distinct launcher 0.4.1`);
     process.exit(0);
+  }
+
+  // The visual picker is host-side: a local page, no native binary involved
+  if (args[0] === 'pick') {
+    import('./pick.mjs').then(({ pick }) => pick(args.slice(1))).then((code) => {
+      writeTrace(args, code, 0, null);
+      exitWith(code);
+    });
+    return;
   }
 
   // Find and probe native

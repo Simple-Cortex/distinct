@@ -8,7 +8,7 @@ No visual territory, visual brief or identity candidate before an inspiration bo
 
 ## Intake
 
-Collect links or files from the user: work they like, work they dislike, and brands they admire outside the category. Ask why for each. Accept URLs, image files, PDFs, and Are.na, Pinterest or Savee boards.
+Collect links or files from the user: work they like, work they dislike, and brands they admire outside the category. Ask why for each. When the owner is at this computer, `references/picker.md` lets them drop pictures in and say what works. Accept URLs, image files, PDFs, and Are.na, Pinterest or Savee boards.
 
 ## Fetch and look
 

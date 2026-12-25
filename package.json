@@ -21,6 +21,8 @@
     "skills/",
     "references/",
     "bin/distinct.mjs",
+    "bin/pick.mjs",
+    "picker/",
     "scripts/install.mjs",
     "scripts/validate-runtime.mjs",
     "capabilities.json",

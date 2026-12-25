@@ -4,6 +4,9 @@ All notable changes to Distinct are documented here. The format follows [Keep a 
 
 ## [Unreleased]
 
+### Added
+- `distinct pick`: a local page where the owner chooses a visual direction by looking. `open` starts it, `wait` hands each ask to the agent, `show` changes the page live, and pictures come back as files with an import-ready inspiration board and draft brief. `export` and `import` cover phones and clients. Runs on Node alone, bound to 127.0.0.1 with a per-session key; nothing is written to `.distinct/`. Guide: `references/picker.md`.
+
 ## [0.4.1] - 2026-11-10
 
 ### Added

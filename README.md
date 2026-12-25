@@ -32,6 +32,8 @@ In your agent, from the project folder:
 
 `start` records the project, what the agent may access, who decides, what is unknown, and a recommended scope. Run `status` before each step. The command reference is `references/commands.md`.
 
+To choose a visual direction by looking, ask for the picker: a page opens on your computer, you react to ideas, drop in pictures, and your agent draws on the same page.
+
 ## Routes
 
 | Route | What it does |
