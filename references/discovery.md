@@ -41,7 +41,7 @@ Execute `discover` after `start` and `ingest` are complete. The goal is to surfa
    
    **Batch 2: Magnet Truths**
    - "What first drew you to the organization?"
-   - "What would a world without our organization look like?"
+   - "What did you use before us, and what nearly stopped you from choosing us?"
    - "Tell me about the last time you used us, and what you actually did."
 
 4. **Synthesize findings**

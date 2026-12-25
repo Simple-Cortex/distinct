@@ -44,6 +44,7 @@ To choose a visual direction by looking, ask for the picker: a page opens on you
 | `landscape` | Direct, substitute and status-quo alternatives; scoped whitespace |
 | `define` | Essence hypotheses, a recommendation, the 15-field platform |
 | `voice` | Stable voice, situational tone, message and proof hierarchy |
+| `copy` | Finished words for pages, emails and interfaces, each claim traced |
 | `name` | Naming brief, candidates, screening limits |
 | `direct` | Genuinely different visual territories |
 | `identity` | Logo candidates or a specification, with inspection and proof plan |

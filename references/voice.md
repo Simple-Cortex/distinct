@@ -49,15 +49,17 @@ Ask the user to refine the practical application of the voice:
 3. What 5 specific words or phrases from the competitor audit are permanently banned from our copy?
 
 ### 5. Draft Vocal Range and Mechanics
-Create a **Vocal Range Grid** mapping the channels/situations from Batch 1 against the voice pillars, marking each cell as "up", "normal", or "down". Ensure no tone shift contradicts the core personality.
+Create a **Vocal Range Grid** mapping the channels/situations from Batch 1 against the voice pillars, marking each cell as "up", "normal", or "down". Ensure no tone shift contradicts the core personality. Set tone by the reader's state, not only the channel: the same email channel carries a launch and a refund. Where money, safety or bad news is involved, turn play down first.
 
 Create a **Mechanics Guide** with actionable writing rules per pillar (advisory default: 5-10; owner may adjust for scope). Include before-and-after rewrites (advisory default: at least three) based on the audit samples. Compile the **Ban List** of category clichés.
 
 ### 6. Batch 3: Messaging hierarchy (Max 3 questions)
-Ask the user to define the core messaging structure:
-1. What is the single umbrella message that explains who we are, what we do, and why we are different?
-2. What are the three supporting pillars that prove the umbrella message?
-3. What is one verifiable, specific proof point for each of the three supporting pillars?
+Draft the umbrella message, three supporting pillars and one proof point each from the platform, landscape and customers' own phrases first. Then ask the owner to correct the draft:
+1. Which part of this umbrella message is wrong, or could a competitor also say?
+2. Which pillar would your best customer not care about?
+3. Which proof point is missing, out of date, or not yours to share?
+
+Ask cold only for what the records cannot answer.
 
 ### 7. Draft Messaging Hierarchy
 Build the five-level messaging structure:
@@ -96,6 +98,7 @@ node <skill-dir>/bin/distinct.mjs verify --workspace <project> --brand <id>
 - Every voice pillar traces to a specific platform attribute.
 - Every message level traces to a platform field.
 - Records are successfully imported into the workspace state.
+- Finished words for a page, email or interface go through `references/copy.md`.
 - If the platform was only drafted, the voice and messaging records are explicitly marked as `draft`.
 
 ## Fictional example
@@ -104,8 +107,8 @@ node <skill-dir>/bin/distinct.mjs verify --workspace <project> --brand <id>
 **Voice Pillar 1:** Sharp but not cynical.
 - *Definition:* Insightful and precise without being condescending.
 - *But not:* Arrogant or dismissive of traditional methods.
-- *Sounds like:* "Your portfolio shouldn't require a decoder ring."
+- *Sounds like:* "Three of your funds hold the same ten stocks. You pay for them three times."
 - *Doesn't sound like:* "Legacy advisors rely on obsolete heuristics."
 **Mechanics Rule:** Use active voice. Lead with verbs. Never use the word "leverage" as a verb.
-**Messaging Level 2 (Umbrella):** We give independent advisors the institutional-grade analytics they need to scale their practice without hiring a back office.
+**Messaging Level 2 (Umbrella):** Research software for independent advisors, so one person can check a portfolio the way a large firm's research team would.
 

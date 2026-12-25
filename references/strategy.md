@@ -20,8 +20,9 @@
    - *Omnidirectional:* Demands something internally, promises something externally.
    - *Competitor swap (gate):* A top competitor would refuse to claim it.
    - *Generative:* Sparks distinct visual and verbal expressions.
+   First drop the empty ones: say the idea in plain words. If nothing is left, or nobody would ever claim the opposite, it is a nice sentence and not an idea.
 5. **Shortlist and score:** Select top candidates (advisory target: three). Score them 1-5 on tests 2-5 and 7 as advisory metrics. Tests 1 and 6 are advisory pass/fail gates the owner may adopt for a scope; readiness is determined by the native gate command and a recorded owner decision, not automatic test passage.
-6. **Define attributes and boundaries:** Select attributes (advisory target: 3-5) with custom definitions and "but not" guardrails. Mark the differentiator. Write a purpose (advisory target: max 15 words, no customers/profits/products), values with observable behaviors and a collision rule, three sacrifices, and core vs. playground lists.
+6. **Define attributes and boundaries:** Select attributes (advisory target: 3-5) with custom definitions and "but not" guardrails. Mark the differentiator. Write a purpose (advisory target: max 15 words, no customers/profits/products), values with observable behaviors and a collision rule, three sacrifices, and core vs. playground lists. A sacrifice names something tempting the organization could do and who will miss it; "we will not compromise on quality" gives up nothing.
 
 ### Phase 2: The One-Page Platform
 Transfer the essence into the canonical 15-field platform. Apply word limits for each field as advisory course defaults.
@@ -82,7 +83,7 @@ The route is complete when:
 - *Inside reading:* Demand relentless clinical precision in every data point.
 - *Outside reading:* Promise patients they are safely and accurately watched over.
 **Attributes:** Clinical (but not cold), Accessible (but not casual), Vigilant (but not anxious). *Differentiator: Vigilant.*
-**Purpose:** To make healing invisible and inevitable. 
+**Purpose:** To let people recover at home without being left alone with it.
 **Expression Directives:** Vigilant → unblinking, steady visual rhythms; Accessible → warm, human-centered typography.
 **State:** Drafted via `record import`. Owner "Dr. Aris Thorne" signs via `decision record`.
 

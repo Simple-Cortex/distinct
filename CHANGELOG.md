@@ -6,6 +6,14 @@ All notable changes to Distinct are documented here. The format follows [Keep a 
 
 ### Added
 - `distinct pick`: a local page where the owner chooses a visual direction by looking. `open` starts it, `wait` hands each ask to the agent, `show` changes the page live, and pictures come back as files with an import-ready inspiration board and draft brief. `export` and `import` cover phones and clients. Runs on Node alone, bound to 127.0.0.1 with a per-session key; nothing is written to `.distinct/`. Guide: `references/picker.md`.
+- `copy` route with `references/copy.md` and `skills/copy/SKILL.md`: finished words for a one-liner, homepage, about, product, email and interface text. Settles facts and gaps first, gives each surface one job, sets tone by the reader's state, and checks every claim.
+- `references/visual-rules.md`: five rules for a brand that works as a picture and as a name, and for service families that vary one picture by a fixed rule. Each says when it applies, how to check it and which source was opened. Tested on three made-up brands against the previous version: stronger pictures and clearer families, lettering about level.
+
+### Changed
+- `references/voice.md`: the agent drafts the messaging hierarchy from evidence and the owner corrects it, and tone follows the reader's state as well as the channel. The Lumina example no longer uses stock phrases.
+- `references/strategy.md`: empty ideas are dropped before scoring, and a sacrifice must name something tempting. The example purpose is now one a person could act on.
+- `references/discovery.md`: asks customers what they used before instead of a hypothetical.
+- `references/naming.md`: how protectable each kind of name is, sound fit as a tie-breaker, and a check that a phone assistant hears the name right.
 
 ## [0.4.1] - 2026-11-10
 

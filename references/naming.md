@@ -52,6 +52,8 @@ Generate name candidates organized by distinct conceptual pathways (advisory cou
 - **Compound:** Two existing words merged.
 - **Coined:** Invented words or intentional misspellings.
 
+Tell the owner the trade-off: the US trademark office treats invented, unrelated and hinting names as strong, and names that describe the product as hard to protect (`uspto.gov`, "Strong trademarks"; read). Between two equal finalists, prefer the one whose sound suits the product, and have a phone assistant write it down from speech.
+
 **Native command:**
 ```text
 node <skill-dir>/bin/distinct.mjs packet --task name --scope brief,platform,attributes --max-bytes 32768

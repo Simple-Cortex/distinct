@@ -1,18 +1,18 @@
 ---
 name: "distinct"
-description: "Use when building, refreshing, extending or reviewing a brand identity (discovery, essence and platform, voice, naming, visual direction, logo candidates, review, draft brand kit) with evidence tracking and owner decisions. Skip generic UI design or copy edits that need no brand strategy."
+description: "Use when building, refreshing, extending or reviewing a brand identity (discovery, essence and platform, voice, copy, naming, visual direction, logo candidates, review, draft kit) with evidence tracking and owner decisions. Skip generic UI design or copy edits that need no brand strategy."
 ---
 
 # Distinct
 
 The brand comes from evidence about the organization, not from taste or theatre.
 
-**What this skill gives you.** The native companion `distinct-rs` stores records and evidence, builds bounded packets, checks readiness and inspects and renders SVG logo proofs in an isolated worker, and runs advisory colour checks. Everything else is host-guided, done with the tools you have: research, interviews, strategy, design and visual judgment. Never invent organization facts, participants, quotes, test results, tool runs or counts. Unknowns stay unknown. Your recommendation is not an owner decision. Kits export only as `draft`, `concept_only` or `specification_only`; never claim production-ready or certified.
+**What this skill gives you.** The native companion `distinct-rs` stores records and evidence, builds bounded packets, checks readiness, inspects and renders SVG logo proofs in an isolated worker, and runs advisory colour checks. Everything else is host-guided, done with the tools you have: research, interviews, strategy, design and visual judgment. Never invent organization facts, participants, quotes, test results, tool runs or counts. Unknowns stay unknown. Your recommendation is not an owner decision. Kits export only as `draft`, `concept_only` or `specification_only`; never claim production-ready or certified.
 
 ## Start and route
 
-1. Resolve `<skill-dir>`, this file's folder. Resolve the project with `--workspace` (default: current directory) and the brand id with `--brand`.
-2. Choose a mode (`create`, `refresh`, `rebrand`, `extend`, `review`) and a depth (`essential`, `standard`, `complex`). Recommend the smallest scope that solves the problem. A rebrand is not the default.
+1. Resolve `<skill-dir>`, this file's folder. Set `--workspace` (default: current directory) and `--brand`.
+2. Choose a mode (`create`, `refresh`, `rebrand`, `extend`, `review`) and a depth (`essential`, `standard`, `complex`). Recommend the smallest scope that solves the problem, rarely a rebrand.
 3. Run `status` first, then read only the route's reference section.
 
 Run native commands only as `node <skill-dir>/bin/distinct.mjs <command> --workspace <project> --brand <id> [options]`.
@@ -23,17 +23,18 @@ Never write `.distinct/` files by hand or call helper scripts directly.
 |---|---|---|---|
 | `start` | brief or sources | project, permissions, decider, unknowns, recommended scope, references liked/disliked | `references/workflow.md` |
 | `ingest` | source seeds and access boundary | coverage and current baseline: intent, observed use and inferences kept separate; no automatic adoption | `references/ingestion.md` |
-| `discover` | scope and permitted context | truths, tensions, audience decisions, operational promise map; at most 3 questions per batch | `references/discovery.md` |
-| `landscape` | category and market hypotheses | direct, substitute and status-quo records; scoped whitespace; inspiration provenance kept separate | `references/discovery.md` |
+| `discover` | scope and permitted context | truths, tensions, audience decisions, operational promise map; max 3 questions per batch | `references/discovery.md` |
+| `landscape` | category and market hypotheses | direct, substitute and status-quo records; scoped whitespace; inspiration kept separate | `references/discovery.md` |
 | `define` | evidence and alternatives | essence hypotheses, a recommendation, the 15-field platform, sacrifices; stays draft until an owner decision | `references/strategy.md` |
-| `voice` | relevant platform fields | stable voice, situational tone, message and proof hierarchy, before/after examples | `references/voice.md` |
+| `voice` | platform fields | stable voice, situational tone, message and proof hierarchy | `references/voice.md` |
+| `copy` | platform, voice, sourced claims | finished words per surface, claim ledger | `references/copy.md` |
 | `name` | naming need and positioning | naming brief, candidates, screening limits; no legal clearance claim | `references/naming.md` |
-| `direct` | platform constraints, category, inspiration | genuinely different visual territories | `references/inspiration.md`, `references/picker.md`, `references/visual.md`, `references/design-tools.md` |
-| `identity` | selected direction, asset tooling | actual candidates or a specification-only output; logo intent; inspection and proof plan | `references/visual.md`, `references/marks-as-code.md` |
+| `direct` | platform constraints, category, inspiration | truly different territories | `references/inspiration.md`, `references/picker.md`, `references/visual.md`, `references/design-tools.md` |
+| `identity` | selected direction, asset tooling | candidates or a specification-only output; logo intent; inspection and proof plan | `references/visual.md`, `references/visual-rules.md`, `references/marks-as-code.md` |
 | `review` | inspectable artifact and scope | frozen packet, scoped review evidence; no render means no visual verdict | `references/review.md`, `references/critique.md` |
 | `iterate` | specific feedback and current parent | execution/system/strategy class, protected invariants, minimal patch, retest or rollback | `references/iteration.md` |
 | `deliver` | revision, scope and coverage | draft kit with missing tests, rights and reviews visible | `references/delivery.md` |
-| `evolve` | current record plus new evidence | preserve/change diagnosis; no scheduled forced redesign | `references/workflow.md` |
+| `evolve` | current record plus new evidence | preserve/change diagnosis | `references/workflow.md` |
 
 ## Prerequisites and authority
 
